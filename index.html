@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0a0a">
+<title>multi-frame reel</title>
+<meta name="description" content="turn your year into a stop-motion reel, one season at a time. your photos never leave your phone.">
+<meta property="og:title" content="multi-frame reel">
+<meta property="og:description" content="turn your year into a stop-motion reel, one season at a time.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;400;500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0a0a0a; --surface:#141414; --line:#262626; --line-2:#333;
+    --text:#f2f2f2; --muted:#9a9a9a; --faint:#5c5c5c;
+    --warn:#ffb547;
+    --spring:#f4a6c0; --summer:#4fc3b5; --autumn:#e8743b; --winter:#9db4d0;
+    --radius:2px;
+    --font:"Inter Tight", "Pretendard", "Apple SD Gothic Neo", "Hiragino Sans", "PingFang SC", "Noto Sans CJK KR", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --mono:"IBM Plex Mono", ui-monospace, Menlo, monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-weight:400;-webkit-font-smoothing:antialiased}
+  body{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+  button,input,select{font:inherit;color:inherit}
+  button{cursor:pointer}
+  :focus-visible{outline:2px solid var(--text);outline-offset:2px}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+
+  /* nav */
+  nav{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 0;font-size:13px;color:var(--muted)}
+  nav .brand{color:var(--text)}
+
+  .nav-right{display:flex;align-items:center;gap:14px}
+  .lang{display:flex;gap:2px}
+  .lang button{background:none;border:0;color:var(--faint);font-size:12px;padding:8px 6px;min-height:32px}
+  .lang button[aria-pressed=true]{color:var(--text)}
+  @media (max-width:520px){.tagline{display:none}}
+
+  /* hero */
+  .hero{padding:28px 0 28px;border-bottom:1px solid var(--line)}
+  h1{font-weight:300;font-size:clamp(44px,11vw,96px);line-height:.95;letter-spacing:-.04em;margin:0 0 20px}
+  .hero p{max-width:440px;color:var(--muted);font-size:15px;line-height:1.5;margin:0}
+  .dots{display:flex;gap:6px;margin-bottom:18px}
+  .dots i{width:10px;height:10px;border-radius:50%;display:block}
+
+  /* layout */
+  .layout{display:grid;grid-template-columns:1fr;gap:28px;padding-top:24px}
+  @media (min-width:900px){
+    .layout{grid-template-columns:340px 1fr;gap:40px}
+    .stage{position:sticky;top:16px;align-self:start}
+    body{padding-bottom:40px}
+    .dock{position:static !important;background:none !important;border:0 !important;padding:16px 0 0 !important;backdrop-filter:none !important}
+  }
+
+  /* stage */
+  .stage{display:flex;flex-direction:column;align-items:center}
+  .canvas-frame{width:min(68vw,340px);aspect-ratio:9/16;border:1px solid var(--line-2);background:#000;overflow:hidden}
+  .canvas-frame canvas{width:100%;height:100%;display:block}
+  .player{width:min(68vw,340px);display:flex;align-items:center;gap:12px;margin-top:12px;font-size:13px;color:var(--muted)}
+  .player button{flex:none;background:var(--text);color:#000;border:0;border-radius:999px;height:40px;min-width:84px;padding:0 16px;font-size:14px}
+  .player button::before{content:'▶ '}
+  .player button.on::before{content:'❚❚ '}
+  input[type=range]{flex:1;accent-color:var(--text);height:28px}
+  .music-note{width:min(100%,420px);margin:10px 0 0;font-size:13px;line-height:1.45;color:var(--muted);text-align:center}
+  .time{font-variant-numeric:tabular-nums;min-width:72px;text-align:right}
+
+  /* panel */
+  .section-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:13px;color:var(--muted);margin-bottom:12px}
+  .section-head b{font-weight:400;color:var(--text)}
+  .block{border-top:1px solid var(--line);padding:20px 0}
+  .block:first-child{border-top:0;padding-top:0}
+
+  .chips{display:grid;grid-template-columns:1fr;gap:8px}
+  @media (min-width:560px){.chips{grid-template-columns:repeat(3,1fr)}}
+  .chip{display:block;text-align:left;background:var(--surface);border:1px solid var(--line);padding:12px 14px;border-radius:var(--radius);min-height:44px}
+  .chip .t{display:block;font-size:14px}
+  .chip .s{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+  .chip[aria-checked=true]{border-color:var(--text)}
+
+  /* seasons */
+  .seasons{display:grid;grid-template-columns:1fr;gap:26px}
+  .season{min-width:0}
+  .cover{position:relative;display:block;width:100%;aspect-ratio:4/5;border:0;padding:0;border-radius:var(--radius);overflow:hidden;margin-bottom:10px}
+  .cover img{width:100%;height:100%;object-fit:cover;display:block}
+  .cover-add{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:14px;text-shadow:0 1px 8px rgba(0,0,0,.25)}
+  .cover-cap{position:absolute;left:0;right:0;bottom:8px;text-align:center;color:#fff;font-size:13px;text-shadow:0 1px 8px rgba(0,0,0,.4)}
+  .add-btn{width:100%;min-height:44px;margin-top:12px;background:none;border:1px solid var(--line-2);border-radius:var(--radius);font-size:14px}
+  .add-btn:hover{border-color:var(--text)}
+  .add-btn:disabled{color:var(--muted);border-color:var(--line);cursor:default}
+  .season-top{display:flex;justify-content:space-between;align-items:baseline;gap:6px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+  .season-name{display:flex;align-items:center;gap:6px;font-size:15px}
+  .season-name i{width:9px;height:9px;border-radius:50%;display:block}
+  .season-meta{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .field{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:12px;color:var(--muted)}
+  .field label{flex:none}
+  .field input{flex:1;min-width:0;background:transparent;border:0;border-bottom:1px dashed var(--line-2);padding:8px 0;font-size:16px;color:var(--text)}
+  .field input:focus{outline:none;border-bottom:1px solid var(--text)}
+  .field .pen{color:var(--faint);font-size:13px}
+  .hint{font-size:12px;color:var(--muted);margin:10px 0 0}
+  .hint.warn{color:var(--warn)}
+
+  .strip{display:flex;gap:6px;overflow-x:auto;padding:12px 0 6px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+  .tile{position:relative;flex:0 0 72px;height:90px;border-radius:var(--radius);overflow:hidden;background:#000;border:1px solid var(--line);scroll-snap-align:start}
+  .tile img{width:100%;height:100%;object-fit:cover;display:block}
+  .tile .num{position:absolute;left:4px;bottom:3px;font-size:10px;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.6)}
+  .tile.keeper{outline:1px dashed var(--text);outline-offset:-3px}
+  .tile .x{position:absolute;top:0;right:0;width:26px;height:26px;background:rgba(0,0,0,.7);border:0;color:#fff;font-size:14px;line-height:26px;padding:0}
+  .tile.add{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-color:var(--line-2);color:var(--text);padding:0}
+  .tile.add .plus{font-size:22px;font-weight:300;line-height:1}
+  .tile.add .cap{font-size:11px;color:var(--muted)}
+  .tile.add:disabled{color:var(--muted);border-color:var(--line);cursor:default}
+  .slots{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;margin-top:10px}
+  .slot{position:relative;aspect-ratio:4/5;background:#000;border:1px solid var(--line);border-radius:var(--radius);padding:0;overflow:hidden;display:flex;align-items:center;justify-content:center;color:var(--faint);font-size:11px;font-weight:300}
+  .slot.add{color:var(--text);border-color:var(--line-2)}
+  .slot.add:hover{border-color:var(--text)}
+  .slot img{width:100%;height:100%;object-fit:cover;display:block}
+  .slot.keeper{outline:1px dashed var(--text);outline-offset:2px}
+  .slot .x{position:absolute;top:0;right:0;width:16px;height:16px;line-height:16px !important;font-size:11px !important;background:rgba(0,0,0,.7);border:0;color:#fff;font-size:13px;line-height:22px;padding:0}
+  .slot-note{font-size:11px;color:var(--faint);margin-top:8px}
+
+  /* details */
+  details{border-top:1px solid var(--line)}
+  details:last-of-type{border-bottom:1px solid var(--line)}
+  summary{list-style:none;display:flex;justify-content:space-between;padding:16px 0;font-size:14px;cursor:pointer;min-height:44px}
+  summary::-webkit-details-marker{display:none}
+  summary::after{content:"+";color:var(--muted)}
+  details[open] summary::after{content:"−"}
+  .grid-fields{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px;padding-bottom:18px}
+  .grid-fields .field{margin-top:4px;flex-direction:column;align-items:stretch;gap:2px}
+  .grid-fields .full{grid-column:1/-1}
+  .grid-fields .field{min-width:0}
+  .grid-fields .field input{width:100%}
+  select{background:var(--surface);border:1px solid var(--line);padding:10px;border-radius:var(--radius);font-size:15px}
+
+  .sounds{display:grid;grid-template-columns:1fr;gap:8px}
+  @media (min-width:560px){.sounds{grid-template-columns:1fr 1fr}}
+  .sound{position:relative;display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px;min-height:64px;text-align:left;width:100%}
+  .sound[aria-checked=true]{border-color:var(--text)}
+  .sound .art{flex:none;width:44px;height:44px;border-radius:var(--radius);display:flex;align-items:center;justify-content:center;font-size:18px;color:var(--muted);background:#1f1f1f}
+  .sound .info{flex:1;min-width:0}
+  .sound .t{display:block;font-size:15px}
+  .sound .s{display:block;font-size:12px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sound .tick{display:none;font-size:12px;color:var(--text);margin-top:2px}
+  .sound[aria-checked=true] .tick{display:block}
+  .sound .pv{flex:none;background:none;border:1px solid var(--line-2);color:var(--text);border-radius:var(--radius);padding:0 12px;height:36px;font-size:13px}
+  .sound .pv[aria-pressed=true]{background:var(--text);color:#000}
+
+  .opt-label{font-size:12px;color:var(--muted);margin:16px 0 8px}
+  .opt-hint{color:var(--faint)}
+  .opts{display:flex;flex-wrap:wrap;gap:6px}
+  .opt{min-height:40px;min-width:56px;padding:0 14px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);font-size:14px;display:inline-flex;align-items:center;gap:8px}
+  .opt[aria-checked=true]{border-color:var(--text);background:#1e1e1e}
+  #countOpts .opt{flex:1;min-width:0;justify-content:center;padding:0}
+  #bgOpts{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+  #bgOpts .opt{flex-direction:column;justify-content:center;gap:5px;min-width:0;padding:8px 0;min-height:58px;font-size:11px}
+  #bgOpts .opt .sw{width:20px;height:20px}
+  .opt .sw{width:14px;height:14px;border-radius:50%;border:1px solid var(--line-2);display:block}
+
+  /* dock */
+  .dock{position:fixed;left:0;right:0;bottom:0;z-index:5;background:rgba(10,10,10,.88);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:12px 20px calc(12px + env(safe-area-inset-bottom))}
+  .dock-inner{max-width:1120px;margin:0 auto;display:flex;flex-direction:column;gap:8px}
+  .make{width:100%;min-height:52px;background:var(--text);color:#000;border:0;border-radius:var(--radius);font-size:15px}
+  .make:disabled{background:#2a2a2a;color:#8a8a8a;cursor:not-allowed}
+  .status{font-size:12px;color:var(--muted);line-height:1.45}
+  .status.warn{color:var(--warn)}
+
+  footer .credit{flex-basis:100%;font-size:13px;color:var(--text)}
+  footer .credit a{color:var(--text);text-underline-offset:3px}
+  footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;border-top:1px solid var(--line);margin-top:40px;padding:18px 0;font-size:12px;color:var(--muted)}
+
+  /* overlay */
+  .overlay{position:fixed;inset:0;z-index:20;background:#000;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:20px 20px calc(20px + env(safe-area-inset-bottom))}
+  .overlay.on{display:flex}
+  .overlay canvas,.overlay video{height:min(68vh,720px);aspect-ratio:9/16;max-width:100%;background:#000;border:1px solid var(--line-2)}
+  .overlay .msg{font-size:13px;color:var(--muted);text-align:center;max-width:320px;line-height:1.5}
+  .overlay .row{display:flex;gap:8px;width:min(100%,360px)}
+  .overlay .row button,.overlay .row a{flex:1;min-height:48px;display:flex;align-items:center;justify-content:center;border-radius:var(--radius);font-size:14px;text-decoration:none}
+  .btn-primary{background:var(--text);color:#000;border:0}
+  .btn-ghost{background:none;color:var(--text);border:1px solid var(--line-2)}
+
+  /* phones: use the full width, bigger targets, compact header */
+  @media (max-width:899px){
+    .wrap{padding:0 16px}
+    nav{padding:10px 0}
+    .lang button{min-height:40px;padding:8px 8px;font-size:13px}
+    .hero{padding:12px 0 20px}
+    h1{font-size:clamp(36px,11vw,56px);margin-bottom:12px}
+    .hero p{font-size:14px}
+    .dots{display:none}
+    .layout{gap:20px;padding-top:18px}
+    .canvas-frame{width:min(76vw,360px,calc(43vh*9/16))}
+    .player{width:min(100%,420px)}
+    .section-head{font-size:12px;flex-wrap:wrap;gap:4px 12px}
+    .section-head b{font-size:17px;width:100%}
+    .block{padding:22px 0}
+    .sound{min-height:58px;padding:8px 10px}
+    .sound .art{width:38px;height:38px}
+    .strip{margin:0 -16px;padding:12px 16px 8px;scroll-padding:0 16px}
+    .tile{flex-basis:84px;height:105px}
+    .grid-fields{gap:2px 14px}
+    .dock{padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
+    .dock-inner{gap:6px}
+    .make{min-height:54px;font-size:16px}
+    .status{font-size:12px}
+    footer{margin-top:24px}
+  }
+  @media (max-width:899px) and (max-height:720px){
+    .canvas-frame{width:min(76vw,360px,calc(31vh*9/16))}
+    h1{font-size:clamp(32px,9vw,44px)}
+    .hero p{font-size:13px}
+  }
+  .toast{position:fixed;left:50%;bottom:calc(120px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--text);color:#000;font-size:13px;padding:10px 14px;border-radius:var(--radius);opacity:0;pointer-events:none;transition:opacity .2s;z-index:30;white-space:nowrap}
+  .toast.on{opacity:1}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav>
+    <span class="brand">multi-frame reel</span>
+    <span class="nav-right">
+      <span class="lang" role="group" aria-label="language">
+        <button type="button" data-lang="en">EN</button><button type="button" data-lang="ko">한국어</button>
+      </span></span>
+  </nav>
+
+  <header class="hero">
+    <div class="dots" aria-hidden="true"><i style="background:var(--spring)"></i><i style="background:var(--summer)"></i><i style="background:var(--autumn)"></i><i style="background:var(--winter)"></i></div>
+    <h1 id="h1">the year in 4 frames</h1>
+    <p id="intro">add photos for each season. each one flickers past, then shrinks into its place on the grid. the last photo of every season is the one that stays.</p>
+  </header>
+
+  <main class="layout">
+    <!-- preview -->
+    <div class="stage">
+      <div class="canvas-frame"><canvas id="preview" width="1080" height="1920" aria-label="video preview"></canvas></div>
+      <div class="player">
+        <button id="playBtn" type="button">play</button>
+        <input id="scrub" type="range" min="0" max="9" step="0.01" value="0" aria-label="position">
+        <span class="time" id="timeLabel">0.0 / 0.0 s</span>
+      </div>
+      <p class="music-note" data-i18n="musicNote">the video has no music. when you post it, pick a song you love on instagram and add it.</p>
+    </div>
+
+    <!-- controls -->
+    <div class="panel">
+
+      <section class="block" aria-labelledby="seasonHead">
+        <div class="section-head"><b id="seasonHead" data-i18n="seasonHead">2 · frames</b><span data-i18n="seasonSub">tap a photo to keep it on the grid</span></div>
+        <div class="opt-label" data-i18n="frameCount">how many frames</div>
+        <div class="opts" id="countOpts" role="radiogroup" aria-label="number of frames"></div>
+        <div class="opt-label" data-i18n="bg">background</div>
+        <div class="opts" id="bgOpts" style="margin-bottom:22px" role="radiogroup" aria-label="background"></div>
+
+        <div class="seasons" id="seasons"></div>
+      </section>
+
+      <section class="block" aria-labelledby="textHead">
+        <div class="section-head"><b id="textHead" data-i18n="textHead">3 · text on the video</b></div>
+        <div class="grid-fields">
+          <div class="field"><label for="tl" data-i18n="tl">top left</label><input id="tl" value="four seasons later"></div>
+          <div class="field"><label for="tr" data-i18n="tr">top right</label><input id="tr" value="still me"></div>
+          <div class="field full"><label for="yr" data-i18n="yr">year</label><input id="yr" value="2026" inputmode="numeric"></div>
+        </div>
+        <div class="grid-fields" id="labelFields"></div>
+      </section>
+
+    </div>
+  </main>
+
+  <footer>
+    <span class="credit"><span data-i18n="madeBy">made by</span> <a href="https://www.instagram.com/mika1111130/" target="_blank" rel="noopener">@mika1111130</a></span>
+    <span data-i18n="foot1">four seasons · a year recap reel</span>
+    <span data-i18n="foot2">your photos stay on your device. nothing is uploaded.</span>
+  </footer>
+</div>
+
+<div class="dock">
+  <div class="dock-inner">
+    <button class="make" id="makeBtn" type="button" disabled>make video</button>
+    <div class="status" id="status" aria-live="polite"></div>
+  </div>
+</div>
+
+<div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-label="your video">
+  <canvas id="recCanvas" width="1080" height="1920"></canvas>
+  <video id="resultVideo" playsinline loop controls style="display:none"></video>
+  <div class="msg" id="overlayMsg"></div>
+  <div class="row" id="overlayActions"></div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(() => {
+  // ---------- config ----------
+  const W = 1080, H = 1920;
+  // up to 6 frames; the first four keep the season colours
+  const FRAME_STYLES = [
+    { color:'#f4a6c0', samples:['#f7c6d4','#f4a6c0','#e98aae','#fbe3ea','#c9e4b4','#f2d98c'] },
+    { color:'#4fc3b5', samples:['#4fc3b5','#2e9cca','#1f6fb2','#f5c84c','#7fd6e8','#2bb673'] },
+    { color:'#e8743b', samples:['#e8743b','#c4532a','#d99a3e','#8c3b22','#b8873f','#f0a35e'] },
+    { color:'#9db4d0', samples:['#9db4d0','#6f86a6','#c9d6e3','#e8eef4','#4a5a73','#b9c4cf'] },
+  ];
+  const MAX_FRAMES = 4;
+  const DEFAULT_LABELS = {
+    1:['the year'],
+    2:['jan - june','july - dec'],
+    4:['spring','summer','autumn','winter'],
+  };
+  // tempo is fixed: one bar per frame, the last frame lingers a little
+  const PRESETS = { bars: { mode:'bars' } };
+  // every layout lands around 9 s and ~0.1 s a photo:
+  // 1 frame = 5 s / up to 40 photos · 2 frames = 2 bars each / up to 40 · 4 frames = 1 bar each / up to 20
+  const LAYOUT = {
+    1: { bars:[2.25],       max:40 },   // 4.5 s of photos + 0.5 s hold = 5 s; 30–40 photos ≈ 0.11–0.15 s each
+    2: { bars:[2, 2.25],    max:40 },
+    4: { bars:[1,1,1,1.25], max:20 },
+  };
+  const barsFor = n => LAYOUT[n].bars;
+  const maxPhotos = () => LAYOUT[state.n].max;
+  const MIN_FRAME = 1/30;
+  const PHOTO_W = 720, PHOTO_H = 900; // stored at 4:5
+
+  // layout on the 1080x1920 canvas: 1 big cell, or 2 columns of 4:5 cells, kept clear of the reels caption area
+  const M = 90;
+  function layout(n){
+    const cols = n <= 2 ? 1 : 2, rows = Math.ceil(n/cols);   // 2 frames stack top/bottom
+    const top = 450, bottom = 1660, gapX = 60, gapY = 100;
+    // 1 frame: one big 4:5 cell · 2 frames: two wide 16:10 cells stacked · 4 frames: 2×2 of 4:5
+    let cw = n === 1 ? 800 : n === 2 ? 760 : (W - M*2 - gapX)/2;
+    let ch = n === 2 ? cw*10/16 : cw*5/4;
+    const maxH = (bottom - top - (rows-1)*gapY)/rows;
+    if (ch > maxH){ cw = cw*maxH/ch; ch = maxH; }
+    const totalW = cols*cw + (cols-1)*gapX, x0 = (W - totalW)/2;
+    const totalH = rows*ch + (rows-1)*gapY, y0 = top + (bottom - top - totalH)/2;
+    return Array.from({length:n}, (_,i) => {
+      const row = Math.floor(i/cols); let col = i % cols;
+      const lastAlone = n % cols === 1 && i === n-1 && n > 1;   // odd count: centre the last one
+      const x = lastAlone ? (W - cw)/2 : x0 + col*(cw+gapX);
+      return { x, y: y0 + row*(ch+gapY), w: cw, h: ch };
+    });
+  }
+  // where each photo starts before it shrinks into its cell (same shape as the cells)
+  const bigFor = n =>
+    n === 1 ? { x:0, y:390, w:W, h:W*5/4 } :                  // full-bleed, then settles into the big single cell
+    n === 2 ? { x:0, y:(H - W*10/16)/2, w:W, h:W*10/16 } :     // full-width wide frame in the middle of the screen
+              { x:(W-900)/2, y:390, w:900, h:1125 };
+
+  // ---------- language ----------
+  const I18N = {"en": {"tagline": "multi-frame reel", "h1": "a lovely year<br>in {w} frame{s}", "intro": "add photos to each of the {n} frame{s}. the last photo stays on the grid.", "play": "play", "pause": "pause", "soundHead": "1 · pick a sound", "soundSub": "one built-in track, or your own", "seasonHead": "1 · frames", "seasonSub": "× to remove · last photo stays", "textHead": "2 · edit text on the video", "tl": "top left", "tr": "top right", "yr": "year", "lab": "{s} label", "bg": "background", "finishHead": "4 · ending", "hold": "hold the finished grid for", "bpm": "your song’s tempo", "bpmHint": "· one bar per frame", "start": "start the song from", "foot1": "a multi-frame year recap reel", "foot2": "your photos stay on your device. nothing is uploaded.", "make": "make video", "inVideo": "✓ in your video", "preview": "▶ preview", "stop": "■ stop", "own": "your own sound", "ownSub": "mp3 or m4a", "tapChange": " · tap to change", "noMusic": "no music", "noMusicSub": "add a sound later on instagram", "spring": "spring", "summer": "summer", "autumn": "autumn", "winter": "winter", "addPhotos": "+ add photos", "full": "{n} / {n} · full", "tooFast": "too many for {d} s — some will flash by unseen.", "holdNone": "none", "fromTop": "the top", "sec": "{n} s", "c_white": "white", "c_black": "black", "c_pink": "pink", "c_green": "green", "c_blue": "blue", "c_yellow": "yellow", "needAll": "the coloured squares are just samples — add your own photos below.", "missing": "still to fill: {list}.", "ready": "{n} photos · records in real time, keep this screen open.", "loading": "loading {a} / {b}…", "perPhoto": "{p} s a photo", "loadFail": "could not load that sound", "noAudio": "audio is not supported here", "loadingSnd": "loading sound…", "sndAdded": "sound added", "badFile": "could not read that file — try an mp3", "maxPhotos": "max {n} photos per frame", "keeper": "this one stays on the grid", "noRec": "this browser can’t record video — try safari or chrome", "recStart": "recording… keep this screen open.", "recording": "recording {a} / {b} s — keep this screen open.", "cancel": "cancel", "recStopped": "recording stopped — the screen left the page. try again.", "doneShare": "done. tap “save video” and choose “save video” to put it in your photos.", "doneWebm": "done. your browser saved this as .webm — if instagram won’t take it, try again in safari or a newer chrome.", "doneDl": "done. download it and post it as a reel.", "save": "save video", "back": "back to editing", "frameCount": "how many frames", "frameLab": "frame {n} label", "frameN": "frame {n}", "addShort": "add", "fullShort": "full", "needMore": "add photos to {n} more frame{s}", "makeLen": "make video · {d} s", "madeBy": "made by", "musicNote": "the video has no music. when you post it, pick a song you love on instagram and add it.", "musicDone": "when you upload it, pick a song you like on instagram and post them together."}, "ko": {"tagline": "다중 프레임 릴스", "h1": "러블리한 올해를<br>{nk} 프레임에", "intro": "{nk}가지 프레임에 사진을 넣어주세요. 마지막 사진이 그리드에 남아요.", "play": "재생", "pause": "일시정지", "soundHead": "1 · 사운드 고르기", "soundSub": "기본 음원 하나, 또는 내 음원", "seasonHead": "1 · 프레임", "seasonSub": "×로 삭제 · 마지막 사진이 남아요", "textHead": "2 · 영상 속 문구 수정", "tl": "왼쪽 위", "tr": "오른쪽 위", "yr": "연도", "lab": "{s} 라벨", "bg": "배경", "finishHead": "4 · 엔딩", "hold": "완성된 그리드 멈춤 시간", "bpm": "내 곡의 템포", "bpmHint": "· 한 마디 = 한 프레임", "start": "곡 시작 지점", "foot1": "다중 프레임 연말 결산 릴스", "foot2": "사진은 내 기기에만 있어요. 아무것도 업로드되지 않아요.", "make": "영상 만들기", "inVideo": "✓ 영상에 들어가요", "preview": "▶ 미리듣기", "stop": "■ 정지", "own": "내 음원", "ownSub": "mp3 또는 m4a", "tapChange": " · 탭해서 변경", "noMusic": "음악 없이", "noMusicSub": "인스타에서 사운드 추가하기", "spring": "봄", "summer": "여름", "autumn": "가을", "winter": "겨울", "addPhotos": "+ 사진 추가", "full": "{n}장 다 찼어요", "tooFast": "{d}초에 비해 너무 많아요. 일부는 안 보일 수 있어요.", "holdNone": "없음", "fromTop": "처음부터", "sec": "{n}초", "c_white": "화이트", "c_black": "블랙", "c_pink": "핑크", "c_green": "그린", "c_blue": "블루", "c_yellow": "옐로우", "needAll": "색 칸은 예시예요. 아래에서 내 사진을 넣어주세요.", "missing": "아직 비어 있어요: {list}", "ready": "{n}장 · 실시간으로 녹화되니 화면을 켜 두세요.", "loading": "불러오는 중 {a} / {b}…", "perPhoto": "장당 {p}초", "loadFail": "음원을 불러오지 못했어요", "noAudio": "이 브라우저는 오디오를 지원하지 않아요", "loadingSnd": "음원 불러오는 중…", "sndAdded": "음원을 넣었어요", "badFile": "파일을 읽지 못했어요. mp3로 해보세요", "maxPhotos": "프레임당 최대 {n}장이에요", "keeper": "이 사진이 그리드에 남아요", "noRec": "이 브라우저는 영상 녹화가 안 돼요. 사파리나 크롬에서 열어주세요", "recStart": "녹화 중… 화면을 켜 두세요", "recording": "녹화 중 {a} / {b}초 · 화면을 켜 두세요", "cancel": "취소", "recStopped": "화면을 벗어나서 녹화가 멈췄어요. 다시 해주세요", "doneShare": "완성! \"영상 저장\"을 누르고 \"비디오 저장\"을 고르면 사진 앱에 저장돼요.", "doneWebm": "완성! 이 브라우저는 .webm으로 저장했어요. 인스타에 안 올라가면 사파리나 최신 크롬에서 다시 만들어 주세요.", "doneDl": "완성! 다운로드해서 릴스로 올려주세요.", "save": "영상 저장", "back": "편집으로 돌아가기", "frameCount": "프레임 개수", "frameLab": "프레임 {n} 라벨", "frameN": "프레임 {n}", "addShort": "추가", "fullShort": "가득", "needMore": "{n}개 프레임에 사진을 더 넣어주세요", "makeLen": "영상 만들기 · {d}초", "madeBy": "만든 사람", "musicNote": "영상에는 음악이 없어요. 인스타에 올릴 때 마음에 드는 음악을 골라 함께 올려주세요.", "musicDone": "업로드할 때 인스타에서 마음에 드는 음악을 선택해 함께 올려주세요."}};
+  let lang = 'en';
+  try{ const saved = localStorage.getItem('reel-lang'); if (saved && I18N[saved]) lang = saved; }catch(e){}
+  const t = (k, v={}) => (I18N[lang][k] ?? I18N.en[k] ?? k).replace(/\{(\w+)\}/g, (_,n) => v[n] ?? '');
+
+  const BGS = [
+    { k:'white',  v:'#ffffff', fg:'#141414' },
+    { k:'black',  v:'#000000', fg:'#f2f2f2' },
+    { k:'pink',   v:'#ff6fae', fg:'#141414' },
+    { k:'green',  v:'#2fb457', fg:'#141414' },
+    { k:'blue',   v:'#2f6bff', fg:'#ffffff' },
+  ];
+
+  // ---------- state ----------
+  const state = {
+    preset:'bars',
+    n: 4,
+    photos: Array.from({length:MAX_FRAMES}, () => []),   // {img, thumb}
+    labels: DEFAULT_LABELS[4].slice(),
+    labelEdited: Array(MAX_FRAMES).fill(false),
+    text:{ tl:'four seasons later', tr:'still me', year:'2026' },
+    bg:'#ffffff', bpm:120, hold:0.5, musicStart:0,
+    t:0, playing:false, showEnd:true,
+  };
+  let audio = { ctx:null, buffer:null, name:'', node:null, use:false };
+
+  // ---------- helpers ----------
+  const $ = id => document.getElementById(id);
+  const fmt = n => n.toFixed(1);
+  const lerp = (a,b,p) => a + (b-a)*p;
+  const easeOut = p => 1 - Math.pow(1-p, 3);
+  const isDark = hex => { const c = parseInt(hex.slice(1),16); return ((c>>16)*299 + ((c>>8)&255)*587 + (c&255)*114)/1000 < 128; };
+  let toastTimer;
+  function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('on'),1600); }
+
+  function timeline(){
+    const p = PRESETS[state.preset];
+    const bar = 240 / Math.max(40, state.bpm || 120);
+    let start = 0;
+    const bars = barsFor(state.n);
+    const segs = FRAME_STYLES.slice(0, state.n).map((s,i) => {
+      const real = state.photos[i].length;
+      const n = real || maxPhotos();
+      const dur = bars[i]*bar;
+      const seg = { start, n, dur, frame: dur/n, end:start+dur, real };
+      start += dur; return seg;
+    });
+    const hold = Math.max(0, +state.hold || 0);
+    return { segs, total: start + hold, body:start };
+  }
+
+  // ---------- drawing ----------
+  function drawCover(ctx, src, r){
+    const iw = src.width, ih = src.height, ta = r.w/r.h;
+    let sw = iw, sh = ih, sx = 0, sy = 0;
+    if (iw/ih > ta){ sw = ih*ta; sx = (iw-sw)/2; } else { sh = iw/ta; sy = (ih-sh)/2; }
+    ctx.drawImage(src, sx, sy, sw, sh, r.x, r.y, r.w, r.h);
+  }
+  function drawItem(ctx, i, k, r){
+    const list = state.photos[i];
+    if (list.length) drawCover(ctx, list[Math.min(k, list.length-1)].img, r);
+    else { const sm = FRAME_STYLES[i].samples; ctx.fillStyle = sm[k % sm.length]; ctx.fillRect(r.x, r.y, r.w, r.h); }
+  }
+  function render(ctx, t){
+    const tl = timeline();
+    const fg = (BGS.find(b => b.v === state.bg) || {}).fg || (isDark(state.bg) ? '#f2f2f2' : '#141414');
+    ctx.fillStyle = state.bg; ctx.fillRect(0,0,W,H);
+    ctx.fillStyle = fg; ctx.textBaseline = 'alphabetic';
+    ctx.font = '400 30px "IBM Plex Mono", ui-monospace, Menlo, "Apple SD Gothic Neo", "Hiragino Sans", "PingFang SC", monospace';
+    ctx.textAlign = 'left';  ctx.fillText(state.text.tl, M + 6, 232);
+    ctx.textAlign = 'right'; ctx.fillText(state.text.tr, W - M - 70, 300);
+    ctx.textAlign = 'center';ctx.fillText(state.text.year, W/2 - 36, 372);
+
+    const CELLS = layout(state.n);
+    const label = (i) => { ctx.fillStyle = fg; ctx.textAlign='left'; ctx.font='400 26px "IBM Plex Mono", ui-monospace, Menlo, "Apple SD Gothic Neo", "Hiragino Sans", "PingFang SC", monospace'; ctx.fillText(state.labels[i], CELLS[i].x, CELLS[i].y - 22); };
+
+    let current = -1;
+    tl.segs.forEach((s,i) => {
+      if (t >= s.end) { drawItem(ctx, i, s.n-1, CELLS[i]); label(i); }
+      else if (t >= s.start) current = i;
+    });
+    if (current >= 0){
+      const s = tl.segs[current];
+      const k = Math.min(s.n-1, Math.floor((t - s.start)/s.frame));
+      const p = s.n > 1 ? k/(s.n-1) : 1;
+      const BIG = bigFor(state.n);
+      const e = easeOut(p), c = CELLS[current];
+      const r = { x:lerp(BIG.x,c.x,e), y:lerp(BIG.y,c.y,e), w:lerp(BIG.w,c.w,e), h:lerp(BIG.h,c.h,e) };
+      drawItem(ctx, current, k, r);
+      if (e >= 1) label(current);
+      else {
+        const size = Math.max(28, 84 * (r.w/BIG.w));
+        ctx.save();
+        ctx.font = `300 ${size}px "Inter Tight", "Pretendard", "Apple SD Gothic Neo", "Hiragino Sans", "PingFang SC", system-ui, sans-serif`;
+        ctx.textAlign='center'; ctx.textBaseline='middle';
+        ctx.shadowColor='rgba(0,0,0,.55)'; ctx.shadowBlur=22;
+        ctx.lineWidth = Math.max(2, size*0.04); ctx.strokeStyle='rgba(0,0,0,.28)'; ctx.lineJoin='round';
+        ctx.strokeText(state.labels[current], r.x + r.w/2, r.y + r.h/2);
+        ctx.fillStyle='#ffffff';
+        ctx.fillText(state.labels[current], r.x + r.w/2, r.y + r.h/2);
+        ctx.restore();
+      }
+    }
+  }
+
+  const pv = $('preview'), pctx = pv.getContext('2d');
+  function draw(){ if (state.showEnd && !state.playing) state.t = timeline().total; render(pctx, state.t); updateTime(); }
+  function updateTime(){
+    const tl = timeline();
+    $('scrub').max = tl.total.toFixed(2);
+    $('scrub').value = Math.min(state.t, tl.total);
+    $('timeLabel').textContent = `${fmt(Math.min(state.t, tl.total))} / ${fmt(tl.total)} s`;
+  }
+
+  // ---------- preview playback ----------
+  let raf, playFrom, playAt;
+  async function play(){
+    const tl = timeline();
+    if (state.t >= tl.total - 0.01) state.t = 0;
+    state.showEnd = false; state.playing = true; $('playBtn').textContent = t('pause'); $('playBtn').classList.add('on');
+    // wake the audio engine first, then run the picture off the audio clock so they stay in sync
+    syncAudio();
+    const ctx = audio.use ? await wakeAudio() : null;
+    if (!state.playing) return;
+    const useAudioClock = !!(ctx && ctx.state === 'running');
+    playFrom = state.t;
+    playAt = useAudioClock ? ctx.currentTime : performance.now()/1000;
+    startAudio(state.t, false);
+    const clock = () => useAudioClock ? ctx.currentTime : performance.now()/1000;
+    const loop = () => {
+      state.t = playFrom + (clock() - playAt);
+      if (state.t >= tl.total){ state.t = tl.total; state.showEnd = true; pause(); draw(); return; }
+      draw(); raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+  }
+  function pause(){ state.playing=false; $('playBtn').textContent=t('play'); $('playBtn').classList.remove('on'); cancelAnimationFrame(raf); stopAudio(); }
+  $('playBtn').onclick = () => { ensureAudioCtx(); if (pvId) stopTrackPreview(); state.playing ? pause() : play(); };
+  $('scrub').oninput = e => { if (state.playing) pause(); state.t = +e.target.value; state.showEnd = state.t >= timeline().total - 0.01; draw(); };
+
+  // ---------- audio ----------
+  // built-in tracks: add one here as { id, title, artist, art, bpm, url:'data:audio/mpeg;base64,...' }
+  const TRACKS = [];
+  audio.choice = 'none';   // the reel is exported without music; people add a sound in instagram audio.buffers = {}; audio.ownName = '';
+  function ensureAudioCtx(){
+    if (!audio.ctx){ const AC = window.AudioContext || window.webkitAudioContext; if (AC) audio.ctx = new AC(); }
+    if (audio.ctx && audio.ctx.state !== 'running') audio.ctx.resume().catch(()=>{});
+    return audio.ctx;
+  }
+  // iphone: let sound play even when the ring/silent switch is on silent
+  try{ if (navigator.audioSession) navigator.audioSession.type = 'playback'; }catch(e){}
+  async function wakeAudio(){
+    const ctx = ensureAudioCtx(); if (!ctx) return null;
+    if (ctx.state !== 'running'){ try{ await Promise.race([ctx.resume(), new Promise(r => setTimeout(r, 800))]); }catch(e){} }
+    return ctx;
+  }
+  function decode(ctx, buf){ return new Promise((res,rej) => { const p = ctx.decodeAudioData(buf, res, rej); if (p && p.then) p.then(res, rej); }); }
+  async function loadTrack(tr){
+    if (audio.buffers[tr.id]) return audio.buffers[tr.id];
+    const ctx = ensureAudioCtx(); if (!ctx) return null;
+    try{
+      let bytes;
+      if (tr.url.startsWith('data:')){
+        // decode the built-in sound in place: some preview panes and sandboxes block fetch() even for data: urls
+        const bin = atob(tr.url.slice(tr.url.indexOf(',')+1));
+        bytes = new Uint8Array(bin.length); for (let i=0; i<bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        bytes = bytes.buffer;
+      } else { const r = await fetch(tr.url); if (!r.ok) throw 0; bytes = await r.arrayBuffer(); }
+      audio.buffers[tr.id] = await decode(ctx, bytes);
+    }
+    catch(e){ audio.buffers[tr.id] = null; }
+    return audio.buffers[tr.id];
+  }
+  function currentBuffer(){ return audio.choice === 'none' ? null : (audio.buffers[audio.choice] || null); }
+  function syncAudio(){ audio.buffer = currentBuffer(); audio.use = !!audio.buffer; }
+
+  function startAudio(fromT, recordDest){
+    stopAudio(); syncAudio();
+    if (!audio.use || !audio.ctx) return null;
+    const tl = timeline();
+    const src = audio.ctx.createBufferSource(); src.buffer = audio.buffer;
+    const g = audio.ctx.createGain();
+    const now = audio.ctx.currentTime, remain = tl.total - fromT;
+    g.gain.setValueAtTime(1, now);
+    if (remain > 0.5){ g.gain.setValueAtTime(1, now + remain - 0.4); g.gain.linearRampToValueAtTime(0, now + remain); }
+    src.connect(g); g.connect(audio.ctx.destination);
+    if (recordDest) g.connect(recordDest);
+    const offset = Math.max(0, (+state.musicStart||0) + fromT);
+    if (offset < audio.buffer.duration) src.start(now, offset, remain);
+    audio.node = src; return src;
+  }
+  function stopAudio(){ try{ audio.node && audio.node.stop(); }catch(e){} audio.node = null; }
+
+  // standalone track preview
+  let pvNode = null, pvId = null;
+  function stopTrackPreview(){ try{ pvNode && pvNode.stop(); }catch(e){} pvNode = null; pvId = null; renderSounds(); }
+  async function toggleTrackPreview(id){
+    if (pvId === id){ stopTrackPreview(); return; }
+    stopTrackPreview(); if (state.playing) pause();
+    const ctx = await wakeAudio(); if (!ctx) return;
+    const buf = id === 'own' ? audio.buffers.own : await loadTrack(TRACKS.find(t=>t.id===id));
+    if (!buf){ toast(t('loadFail')); return; }
+    const src = ctx.createBufferSource(); src.buffer = buf; src.connect(ctx.destination);
+    src.start(0, 0, Math.min(buf.duration, 12));
+    src.onended = () => { if (pvNode === src) stopTrackPreview(); };
+    pvNode = src; pvId = id; renderSounds();
+  }
+
+  async function choose(id){
+    audio.choice = id;
+    const tr = TRACKS.find(t => t.id === id);
+    if (tr){
+      state.musicStart = 0;
+      await loadTrack(tr);
+      if (state.bpm !== tr.bpm){ state.bpm = tr.bpm; renderSeasons(); }
+    }
+    syncAudio(); renderSounds(); renderOptions(); refresh();
+  }
+
+  function renderSounds(){
+    const box = $('soundList'); if (!box) return; box.innerHTML = '';
+    const item = (id, art, title, sub, previewable) => {
+      const row = document.createElement('div');
+      row.className = 'sound'; row.setAttribute('role','radio'); row.tabIndex = 0;
+      row.setAttribute('aria-checked', String(audio.choice === id));
+      row.innerHTML = `<span class="art" aria-hidden="true">${art}</span>
+        <span class="info"><span class="t">${title}</span><span class="s">${sub}</span><span class="tick">${t('inVideo')}</span></span>`;
+      const pick = () => { ensureAudioCtx(); if (id === 'own' && !audio.buffers.own) $('musicInput').click(); else choose(id); };
+      row.onclick = pick;
+      row.onkeydown = e => { if (e.key==='Enter'||e.key===' '){ e.preventDefault(); pick(); } };
+      if (previewable){
+        const b = document.createElement('button'); b.type='button'; b.className='pv';
+        b.setAttribute('aria-pressed', String(pvId===id)); b.setAttribute('aria-label', `preview ${title}`);
+        b.textContent = pvId===id ? t('stop') : t('preview');
+        b.onclick = e => { e.stopPropagation(); toggleTrackPreview(id); };
+        row.appendChild(b);
+      }
+      box.appendChild(row);
+    };
+    TRACKS.forEach(tr => item(tr.id, tr.art, tr.title, `${tr.artist} · ${Math.round(tr.bpm)} bpm`, true));
+    item('own', '+', t('own'), audio.ownName ? audio.ownName + t('tapChange') : t('ownSub'), !!audio.buffers.own);
+    item('none', '–', t('noMusic'), t('noMusicSub'), false);
+    // tapping "your own sound" again when already chosen lets you replace it
+    const own = box.children[TRACKS.length];   // the 'your own sound' row comes right after the built-in tracks
+    own.onclick = () => { ensureAudioCtx(); if (!audio.buffers.own || audio.choice === 'own') $('musicInput').click(); else choose('own'); };
+  }
+
+  if ($('musicInput')) $('musicInput').onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    const ctx = ensureAudioCtx(); if (!ctx){ toast(t('noAudio')); return; }
+    toast(t('loadingSnd'));
+    try{
+      audio.buffers.own = await decode(ctx, await f.arrayBuffer());
+      audio.ownName = f.name.replace(/\.[^.]+$/,'');
+      await choose('own'); toast(t('sndAdded'));
+    }catch(err){ toast(t('badFile')); }
+    e.target.value = '';
+  };
+
+  // ---------- photos ----------
+  function loadImage(file){
+    return new Promise((res, rej) => {
+      const url = URL.createObjectURL(file), img = new Image();
+      img.onload = () => res({img, url}); img.onerror = () => { URL.revokeObjectURL(url); rej(); };
+      img.src = url;
+    });
+  }
+  async function processFile(file){
+    const { img, url } = await loadImage(file);
+    const iw = img.naturalWidth, ih = img.naturalHeight;
+    const k = Math.min(1, 900 / Math.min(iw, ih));               // short side 900 = the size of the big centre frame, so it never upscales
+    const c = document.createElement('canvas'); c.width = Math.round(iw*k); c.height = Math.round(ih*k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    const tk = 200 / Math.min(c.width, c.height);
+    const tc = document.createElement('canvas'); tc.width = Math.round(c.width*tk); tc.height = Math.round(c.height*tk);
+    tc.getContext('2d').drawImage(c, 0, 0, tc.width, tc.height);
+    const thumb = await new Promise(r => tc.toBlob(b => r(URL.createObjectURL(b)), 'image/jpeg', .8));
+    URL.revokeObjectURL(url);
+    let out = c;
+    if (window.createImageBitmap){ try{ out = await createImageBitmap(c); c.width = c.height = 0; }catch(e){} }
+    return { img: out, thumb };
+  }
+  async function addPhotos(i, files){
+    files = [...files].filter(f => f.type.startsWith('image/') || /\.(heic|heif|jpe?g|png|webp)$/i.test(f.name));
+    const room = maxPhotos() - state.photos[i].length;
+    if (files.length > room){ toast(t('maxPhotos',{n:maxPhotos()})); files = files.slice(0, room); }
+    let done = 0;
+    for (const f of files){
+      try{ state.photos[i].push(await processFile(f)); }catch(e){}
+      done++; setStatus(t('loading',{a:done,b:files.length}));
+    }
+    state.scrollToEnd = i; renderSeasons(); refresh();
+  }
+  function removePhoto(i, k){
+    const p = state.photos[i].splice(k,1)[0];
+    if (p){ URL.revokeObjectURL(p.thumb); p.img.close && p.img.close(); }
+    renderSeasons(); refresh();
+  }
+  function makeKeeper(i, k){
+    const list = state.photos[i]; if (k === list.length-1) return;
+    list.push(list.splice(k,1)[0]); renderSeasons(); refresh(); toast(t('keeper'));
+  }
+
+  // ---------- UI build ----------
+  function renderTempo(){ /* tempo is fixed: one bar per season, synced to the song */ }
+
+  function renderSeasons(){
+    const tl = timeline();
+    const box = $('seasons');
+    const keepScroll = [...box.querySelectorAll('.strip')].map(el => el.scrollLeft);
+    box.innerHTML = '';
+    FRAME_STYLES.slice(0, state.n).forEach((s,i) => {
+      const seg = tl.segs[i], list = state.photos[i];
+      const name = (state.labels[i] || t('frameN',{n:i+1})).replace(/</g,'&lt;');
+      const tooFast = seg.frame < MIN_FRAME && list.length;
+      const full = list.length >= maxPhotos();
+      const el = document.createElement('article'); el.className = 'season';
+      el.innerHTML = `
+        <div class="season-top">
+          <span class="season-name"><i style="background:${s.color}"></i>${name}</span>
+          <span class="season-meta">${list.length} / ${maxPhotos()} · ${fmt(seg.dur)} s</span>
+        </div>
+        ${tooFast ? `<p class="hint warn">${t('tooFast',{d:fmt(seg.dur)})}</p>` : ''}
+        <div class="strip" role="list"></div>
+        <input type="file" accept="image/*" multiple class="sr" id="file${i}" aria-label="add photos to ${name}">
+      `;
+      const strip = el.querySelector('.strip');
+      list.forEach((ph,k) => {
+        const d = document.createElement('div'); d.setAttribute('role','listitem');
+        d.className = 'tile' + (k===list.length-1 ? ' keeper':'');
+        d.innerHTML = `<img src="${ph.thumb}" alt="${name} photo ${k+1}"><span class="num">${k+1}</span>`;
+        const x = document.createElement('button'); x.type='button'; x.className='x'; x.textContent='×'; x.setAttribute('aria-label',`remove photo ${k+1}`);
+        x.onclick = () => removePhoto(i,k);
+        d.appendChild(x); strip.appendChild(d);
+      });
+      const add = document.createElement('button'); add.type='button'; add.className='tile add';
+      add.disabled = full; add.setAttribute('aria-label', `add photos to ${name}`);
+      add.innerHTML = `<span class="plus">+</span><span class="cap">${full ? t('fullShort') : t('addShort')}</span>`;
+      add.onclick = () => el.querySelector(`#file${i}`).click();
+      strip.appendChild(add);
+      el.querySelector(`#file${i}`).onchange = e => { const f = e.target.files; if (f && f.length) addPhotos(i, f); e.target.value=''; };
+      box.appendChild(el);
+      strip.scrollLeft = keepScroll[i] || 0;
+      if (state.scrollToEnd === i){ strip.scrollLeft = strip.scrollWidth; }
+    });
+    state.scrollToEnd = -1;
+  }
+
+  function soundLabel(){ if (audio.choice==='none') return t('noMusic'); const tr = TRACKS.find(x=>x.id===audio.choice); return tr ? tr.title : (audio.ownName || t('own')); }
+  function refreshStatus(){ refresh(); }
+  function setStatus(msg, warn){ const s=$('status'); s.textContent = msg; s.classList.toggle('warn', !!warn); }
+  function refresh(){
+    const tl = timeline();
+    const p = PRESETS[state.preset];
+    const total = state.photos.reduce((a,l)=>a+l.length,0);
+    const missing = FRAME_STYLES.slice(0, state.n).map((s,i) => i).filter(i => !state.photos[i].length).map(i => state.labels[i] || t('frameN',{n:i+1}));
+    $('makeBtn').disabled = missing.length > 0;
+    $('makeBtn').textContent = missing.length ? t('needMore',{n:missing.length, s: missing.length===1 ? '' : 's'}) : t('makeLen',{d:fmt(tl.total)});
+    if (missing.length) setStatus(missing.length===state.n ? t('needAll') : t('missing',{list:missing.join(', ')}), missing.length<state.n);
+    else setStatus(t('ready',{n:total}));
+    if (state.t > tl.total) state.t = tl.total;
+    draw();
+  }
+
+  // ---------- text/timing inputs ----------
+  $('tl').oninput = e => { state.text.tl = e.target.value; draw(); };
+  $('tr').oninput = e => { state.text.tr = e.target.value; draw(); };
+  $('yr').oninput = e => { state.text.year = e.target.value; draw(); };
+  function renderLabelFields(){
+    const box = $('labelFields'); box.innerHTML = '';
+    for (let i=0; i<state.n; i++){
+      const f = document.createElement('div'); f.className = 'field';
+      f.innerHTML = `<label for="lab${i}">${t('frameLab',{n:i+1})}</label><input id="lab${i}" maxlength="24">`;
+      const inp = f.querySelector('input'); inp.value = state.labels[i];
+      inp.oninput = e => { state.labels[i] = e.target.value; state.labelEdited[i] = true; draw(); renderSeasons(); refreshStatus(); };
+      box.appendChild(f);
+    }
+  }
+  function setFrameCount(n){
+    state.n = n;
+    const cap = LAYOUT[n].max; let trimmed = false;
+    state.photos.forEach(list => { while (list.length > cap){ const ph = list.pop(); URL.revokeObjectURL(ph.thumb); ph.img.close && ph.img.close(); trimmed = true; } });
+    if (trimmed) toast(t('maxPhotos',{n:cap}));
+    const defs = DEFAULT_LABELS[n];
+    for (let i=0; i<n; i++) if (!state.labelEdited[i]) state.labels[i] = defs[i];
+    renderHero(); renderLabelFields(); renderSeasons(); refresh();
+  }
+  const KO_COUNT = ['','한','두','세','네','다섯','여섯'];
+  function renderHero(){
+    const n = state.n;
+    const EN_WORD = ['','one','two','three','four'];
+    $('h1').innerHTML = t('h1',{n, w:EN_WORD[n], nk:KO_COUNT[n], s: n===1 ? '' : 's'});
+    $('intro').textContent = t('intro',{n, nk:KO_COUNT[n], s: n===1 ? '' : 's'});
+  }
+
+  function optRow(boxId, items, get, set){
+    const box = $(boxId); box.innerHTML = '';
+    items.forEach(it => {
+      const b = document.createElement('button'); b.type='button'; b.className='opt'; b.setAttribute('role','radio');
+      b.setAttribute('aria-checked', String(get() === it.v));
+      b.innerHTML = (it.sw ? `<i class="sw" style="background:${it.sw}"></i>` : '') + it.t;
+      b.onclick = () => { set(it.v); renderOptions(); };
+      box.appendChild(b);
+    });
+  }
+  function renderOptions(){
+    optRow('bgOpts', BGS.map(b => ({v:b.v, t:t('c_'+b.k), sw:b.v})),
+      () => state.bg, v => { state.bg = v; draw(); });
+    optRow('countOpts', [1,2,4].map(v => ({v, t:String(v)})),
+      () => state.n, v => setFrameCount(v));
+    const own = audio.choice === 'own' && !!$('ownOpts');
+    if ($('ownOpts')) $('ownOpts').hidden = !own;
+    if (own){
+      optRow('bpmOpts', [80,90,100,110,120,128,140].map(v => ({v, t:String(v)})),
+        () => state.bpm, v => { state.bpm = v; renderSeasons(); refresh(); });
+      optRow('startOpts', [0,15,30,45,60].map(v => ({v, t: v ? t('sec',{n:v}) : t('fromTop')})),
+        () => state.musicStart, v => { state.musicStart = v; });
+    }
+  }
+
+  // ---------- recording ----------
+  function pickMime(){
+    if (!window.MediaRecorder) return null;
+    const list = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];
+    return list.find(m => MediaRecorder.isTypeSupported(m)) || '';
+  }
+  let wakeLock = null, recording = false, abortRec = null, lastFile = null, lastUrl = null;
+  async function lockScreen(){ try{ wakeLock = await navigator.wakeLock.request('screen'); }catch(e){ wakeLock = null; } }
+  function unlockScreen(){ try{ wakeLock && wakeLock.release(); }catch(e){} wakeLock = null; }
+
+  function showOverlay(mode){
+    const ov = $('overlay'), cv = $('recCanvas'), vid = $('resultVideo'), acts = $('overlayActions');
+    ov.classList.add('on'); document.body.style.overflow='hidden';
+    acts.innerHTML = '';
+    if (mode === 'rec'){ cv.style.display=''; vid.style.display='none'; }
+    else { cv.style.display='none'; vid.style.display=''; }
+    return { acts, msg: $('overlayMsg') };
+  }
+  function closeOverlay(){
+    $('overlay').classList.remove('on'); document.body.style.overflow='';
+    const v = $('resultVideo'); v.pause();
+  }
+
+  $('makeBtn').onclick = async () => {
+    if (recording) return;
+    const mime = pickMime();
+    const cv = $('recCanvas');
+    if (mime === null || !cv.captureStream){ toast(t('noRec')); return; }
+    if (state.playing) pause();
+    syncAudio(); if (pvId) stopTrackPreview();
+    const actx = audio.use ? await wakeAudio() : null;
+    recording = true;
+    const { acts, msg } = showOverlay('rec');
+    msg.textContent = t('recStart');
+    const stop = document.createElement('button'); stop.className='btn-ghost'; stop.type='button'; stop.textContent=t('cancel');
+    acts.appendChild(stop);
+    lockScreen();
+    try{ await document.fonts.ready; }catch(e){}
+
+    const rctx = cv.getContext('2d');
+    render(rctx, 0);
+    const stream = cv.captureStream(30);
+    let dest = null;
+    if (actx){ dest = actx.createMediaStreamDestination(); dest.stream.getAudioTracks().forEach(t => stream.addTrack(t)); }
+    let rec;
+    try{ rec = new MediaRecorder(stream, mime ? { mimeType:mime, videoBitsPerSecond:8_000_000 } : undefined); }
+    catch(e){ rec = new MediaRecorder(stream); }
+    const chunks = []; let cancelled = false;
+    rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+    const tl = timeline();
+
+    const finished = new Promise(res => { rec.onstop = res; });
+    rec.start(250);
+    const t0 = performance.now();
+    startAudio(0, dest);
+    let rid;
+    const loop = () => {
+      const now = (performance.now()-t0)/1000;
+      render(rctx, Math.min(now, tl.total));
+      msg.textContent = t('recording',{a:fmt(Math.min(now,tl.total)),b:fmt(tl.total)});
+      if (now >= tl.total + 0.15){ rec.state !== 'inactive' && rec.stop(); return; }
+      rid = requestAnimationFrame(loop);
+    };
+    rid = requestAnimationFrame(loop);
+
+    abortRec = (why) => { cancelled = true; cancelAnimationFrame(rid); stopAudio(); rec.state !== 'inactive' && rec.stop(); if (why) toast(why); };
+    stop.onclick = () => abortRec();
+    const onHide = () => { if (document.hidden && recording) abortRec(t('recStopped')); };
+    document.addEventListener('visibilitychange', onHide);
+
+    await finished;
+    document.removeEventListener('visibilitychange', onHide);
+    cancelAnimationFrame(rid); stopAudio(); unlockScreen();
+    stream.getTracks().forEach(t => t.stop());
+    recording = false; abortRec = null;
+    if (cancelled){ closeOverlay(); return; }
+
+    const type = (rec.mimeType || mime || 'video/webm').split(';')[0];
+    const ext = type.includes('mp4') ? 'mp4' : 'webm';
+    const blob = new Blob(chunks, { type });
+    if (lastUrl) URL.revokeObjectURL(lastUrl);
+    lastUrl = URL.createObjectURL(blob);
+    lastFile = new File([blob], `multi-frame-reel-${(state.text.year||'recap').replace(/[^\w-]/g,'')}.${ext}`, { type });
+    showResult(ext);
+  };
+
+  function showResult(ext){
+    const { acts, msg } = showOverlay('result');
+    const v = $('resultVideo'); v.src = lastUrl; v.play().catch(()=>{});
+    const canShare = navigator.canShare && navigator.canShare({ files:[lastFile] });
+    msg.textContent = canShare
+      ? t('doneShare')
+      : (ext==='webm' ? t('doneWebm') : t('doneDl'));
+    msg.textContent += ' ' + t('musicDone');
+    const save = document.createElement(canShare ? 'button' : 'a');
+    save.className='btn-primary'; save.textContent = t('save');
+    if (canShare){ save.type='button'; save.onclick = async () => { try{ await navigator.share({ files:[lastFile] }); }catch(e){} }; }
+    else { save.href = lastUrl; save.download = lastFile.name; }
+    const close = document.createElement('button'); close.type='button'; close.className='btn-ghost'; close.textContent=t('back');
+    close.onclick = closeOverlay;
+    acts.append(close, save);
+  }
+
+  // ---------- language switch ----------
+  function applyLang(){
+    document.documentElement.lang = lang;
+    document.querySelectorAll('[data-i18n]').forEach(el => { el.innerHTML = t(el.dataset.i18n); });
+    renderHero(); renderLabelFields();
+    document.querySelectorAll('.lang button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
+    $('playBtn').textContent = state.playing ? t('pause') : t('play');
+    renderSounds(); renderTempo(); renderSeasons(); renderOptions(); refresh();
+  }
+  document.querySelectorAll('.lang button').forEach(b => b.onclick = () => {
+    lang = b.dataset.lang; try{ localStorage.setItem('reel-lang', lang); }catch(e){} applyLang();
+  });
+
+  // ---------- init ----------
+  applyLang();
+  if (TRACKS.length) loadTrack(TRACKS[0]).then(() => { syncAudio(); refresh(); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw);
+})();
+</script>
+</body>
+</html>
